@@ -142,6 +142,12 @@ impl JanetClient {
         Ok(client)
     }
 
+    #[inline]
+    pub fn load_env(mut self, env: JanetEnvironment) -> Self {
+        self.env_table = Some(env);
+        self
+    }
+
     /// Load the default environment of Janet.
     ///
     /// The default environment of Janet contains all the Janet C code as well as the
@@ -342,8 +348,9 @@ impl JanetClient {
         let image = image.as_ref();
         let marsh_out = unsafe {
             use evil_janet::*;
-            let env = janet_core_env(std::ptr::null_mut());
+            let env = janet_core_env(self.env_table.as_ref().map_or(std::ptr::null_mut(), |e| e.table().raw));
             let lookup = janet_env_lookup(env);
+
             janet_unmarshal(
                 image.as_ptr(),
                 image.len(),
